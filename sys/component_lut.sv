@@ -42,7 +42,6 @@ module component_lut (
     for (i=0; i<8; i=i+1) begin : bank
         localparam NR = 9-((i>>2)&1), NG = 9-((i>>1)&1), NB = 9-(i&1);
         localparam AW = $clog2(NR*NG*NB);
-        (* ramstyle="M10K, no_rw_check" *) reg [35:0] mem[0:NR*NG*NB-1];
         wire [3:0] rr = {1'b0,r[3:1]} + (r[0] && !(i&4));
         wire [3:0] gg = {1'b0,g[3:1]} + (g[0] && !(i&2));
         wire [3:0] bb = {1'b0,b[3:1]} + (b[0] && !(i&1));
@@ -56,15 +55,28 @@ module component_lut (
             end
         endfunction
         wire [AW-1:0] write_address = linear(wr_r[4:1],wr_g[4:1],wr_b[4:1]);
-        always @(posedge wr_clk)
-            if (wr && {wr_r[0],wr_g[0],wr_b[0]} == i)
-                mem[write_address] <= wr_value;
+        wire wen = wr && {wr_r[0],wr_g[0],wr_b[0]} == i;
+        always @(posedge clk) address <= linear(rr,gg,bb);
+`ifdef MISTER_COMPONENT_M10K
+        // Write on clock0. Port B samples its address on clock1. One read edge.
+        altsyncram #(
+            .operation_mode("DUAL_PORT"), .intended_device_family("Cyclone V"),
+            .ram_block_type("M10K"), .width_a(36), .width_b(36),
+            .widthad_a(AW), .widthad_b(AW),
+            .numwords_a(NR*NG*NB), .numwords_b(NR*NG*NB),
+            .address_reg_b("CLOCK1"), .outdata_reg_b("UNREGISTERED"),
+            .read_during_write_mode_mixed_ports("DONT_CARE")
+        ) ram(.clock0(wr_clk), .clock1(clk), .address_a(write_address),
+              .data_a(wr_value), .wren_a(wen), .address_b(address), .q_b(bank_q[i]),
+              .clocken0(1'b1), .clocken1(1'b1), .rden_b(1'b1), .byteena_a(1'b1),
+              .aclr0(1'b0), .aclr1(1'b0), .addressstall_a(1'b0), .addressstall_b(1'b0));
+`else
+        (* ramstyle="M10K, no_rw_check" *) reg [35:0] mem[0:NR*NG*NB-1];
         reg [35:0] q;
-        always @(posedge clk) begin
-            address <= linear(rr,gg,bb);
-            q <= mem[address];
-        end
+        always @(posedge wr_clk) if (wen) mem[write_address] <= wr_value;
+        always @(posedge clk) q <= mem[address];
         assign bank_q[i] = q;
+`endif
     end
 
     reg [11:0] order1, order2;

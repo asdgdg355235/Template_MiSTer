@@ -1495,9 +1495,10 @@ reg  [39:0] PhaseInc;
 	wire vga_hs, vga_vs, vga_cs, vga_de, vga_hs_t, vga_vs_t, vga_cs_t, vga_de_t;
 `ifdef MISTER_COMPONENT_LUT
     wire lut_wr;
+    wire lut_selected;
     wire [4:0] lut_r, lut_g, lut_b;
     wire [35:0] lut_word;
-    wire lut_native = ypbpr_en && !vga_fb && !vga_scaler
+    wire lut_native = !av_dis && !VGA_DISABLE && ypbpr_en && !vga_fb && !vga_scaler
 `ifndef MISTER_DISABLE_YC
                       && !yc_en
 `endif
@@ -1505,10 +1506,11 @@ reg  [39:0] PhaseInc;
     component_upload lut_control(
         .sys_clk(clk_sys), .vid_clk(clk_vid), .reset(reset),
         .selected(io_uio), .strobe(io_strobe), .din(io_din), .reply(lut_reply),
-        .vs(vga_vs_osd), .eligible(lut_native), .enabled(lut_enabled),
+        .vs(vga_vs_osd), .eligible(lut_native), .output_selected(lut_selected), .enabled(lut_enabled),
         .wr(lut_wr), .r(lut_r), .g(lut_g), .b(lut_b), .value(lut_word)
     );
     component_video vga_out (
+        .reset(reset), .selected(lut_selected), .uncorrected_rgb(vga_data_osd),
         .wr_clk(clk_sys), .wr(lut_wr), .wr_r(lut_r), .wr_g(lut_g),
         .wr_b(lut_b), .wr_value(lut_word), .enable(lut_enabled),
 `else

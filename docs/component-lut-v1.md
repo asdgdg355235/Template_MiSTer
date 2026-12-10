@@ -32,6 +32,8 @@ Q = clamp((A + 128) >> 8, 0, 4095)
 
 The fractions yield nonnegative barycentric weights whose sum is 256. Differences are signed 13-bit values, fractions are zero-extended before signed multiplication, and products and sums have 23 signed bits. The largest positive rounded accumulator is 1,048,448. The same value is approached from both sides of a shared simplex face before fraction and output quantization.
 
+The [native-core integration guide](component-native-cores.md) describes the optional status extension and independent-clock RAM implementation.
+
 ## System UIO
 
 Select system UIO, transfer one zero-extended 16-bit command, transfer the listed words, then deassert chip select. Each chunk is a distinct transaction. Command replies occupy the 16-bit system reply bus. The audited shared decoders are `sys/sys_top.v` and `sys/hps_io.sv` in both trees. Groovy also decodes 0xf0 through 0xf8 in `rtl/hps_ext.v`.
