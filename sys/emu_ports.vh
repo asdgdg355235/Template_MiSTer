@@ -6,7 +6,11 @@ input         CLK_50M,
 input         RESET,
 
 //Must be passed to hps_io module
+`ifdef MISTER_COMPONENT_LUT
+inout  [46:0] HPS_BUS,
+`else
 inout  [45:0] HPS_BUS,
+`endif
 
 //Base video clock. Usually equals to CLK_SYS.
 output        CLK_VIDEO,

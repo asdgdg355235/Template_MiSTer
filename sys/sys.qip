@@ -33,3 +33,7 @@ set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) s
 set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) sd_card.sv ]
 set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) hps_io.sv ]
 set_global_assignment -name SOURCE_FILE        [file join $::quartus(qip_path) emu_ports.vh ]
+
+set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) component_upload.sv ]
+set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) component_lut.sv ]
+set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) component_video.sv ]

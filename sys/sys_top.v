@@ -231,7 +231,9 @@ end
 
 // gp_in[31] = 0 - quick flag that FPGA is initialized (HPS reads 1 when FPGA is not in user mode)
 //                 used to avoid lockups while JTAG loading
-wire [31:0] gp_in = {1'b0, btn_user | btn[1], btn_osd | btn[0], io_dig, 7'd0, ~HDMI_TX_INT, io_ver, io_ack, io_wide, io_dout | io_dout_sys};
+wire [15:0] lut_reply;
+wire lut_enabled;
+wire [31:0] gp_in = {1'b0, btn_user | btn[1], btn_osd | btn[0], io_dig, 7'd0, ~HDMI_TX_INT, io_ver, io_ack, io_wide, io_dout | io_dout_sys | lut_reply};
 wire [31:0] gp_out;
 
 wire  [1:0] io_ver = 1; // 0 - obsolete. 1 - optimized HPS I/O. 2,3 - reserved for future.
@@ -1491,8 +1493,29 @@ reg  [39:0] PhaseInc;
 
 	wire [23:0] vga_o, vga_o_t;
 	wire vga_hs, vga_vs, vga_cs, vga_de, vga_hs_t, vga_vs_t, vga_cs_t, vga_de_t;
-	vga_out vga_out
-	(
+`ifdef MISTER_COMPONENT_LUT
+    wire lut_wr;
+    wire [4:0] lut_r, lut_g, lut_b;
+    wire [35:0] lut_word;
+    wire lut_native = ypbpr_en && !vga_fb && !vga_scaler
+`ifndef MISTER_DISABLE_YC
+                      && !yc_en
+`endif
+                      ;
+    component_upload lut_control(
+        .sys_clk(clk_sys), .vid_clk(clk_vid), .reset(reset),
+        .selected(io_uio), .strobe(io_strobe), .din(io_din), .reply(lut_reply),
+        .vs(vga_vs_osd), .eligible(lut_native), .enabled(lut_enabled),
+        .wr(lut_wr), .r(lut_r), .g(lut_g), .b(lut_b), .value(lut_word)
+    );
+    component_video vga_out (
+        .wr_clk(clk_sys), .wr(lut_wr), .wr_r(lut_r), .wr_g(lut_g),
+        .wr_b(lut_b), .wr_value(lut_word), .enable(lut_enabled),
+`else
+    assign lut_reply = 0;
+    assign lut_enabled = 0;
+    vga_out vga_out (
+`endif
 		.clk(clk_vid),
 		.ypbpr_en(ypbpr_en),
 		.hsync(vga_hs_osd),
@@ -1762,11 +1785,20 @@ wire [13:0] fb_stride;
 	assign fb_stride = 0;
 `endif
 
+`ifdef MISTER_DUAL_SDRAM
+assign lut_reply = 0;
+assign lut_enabled = 0;
+`endif
+
 emu emu
 (
 	.CLK_50M(FPGA_CLK2_50),
 	.RESET(reset),
-	.HPS_BUS({f1, HDMI_TX_VS, 
+	.HPS_BUS({
+`ifdef MISTER_COMPONENT_LUT
+             lut_enabled,
+`endif
+             f1, HDMI_TX_VS,
 				 clk_100m, clk_ihdmi,
 				 ce_hpix, hde_emu, hhs_fix, hvs_fix, 
 				 io_wait, clk_sys, io_fpga, io_uio, io_strobe, io_wide, io_din, io_dout}),

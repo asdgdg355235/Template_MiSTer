@@ -39,7 +39,11 @@
 module hps_io #(parameter CONF_STR, CONF_STR_BRAM=0, PS2DIV=0, WIDE=0, VDNUM=1, BLKSZ=2, PS2WE=0, STRLEN=$size(CONF_STR)>>3, F12KEYMOD=0, FFB=0)
 (
 	input             clk_sys,
+`ifdef MISTER_COMPONENT_LUT
+	inout      [46:0] HPS_BUS,
+`else
 	inout      [45:0] HPS_BUS,
+`endif
 
 	// buttons up to 32
 	output reg [31:0] joystick_0,
@@ -278,7 +282,12 @@ generate
 	end
 endgenerate
 
-assign     gamma_bus[20:0] = {clk_sys, gamma_en, gamma_wr, gamma_wr_addr, gamma_value};
+`ifdef MISTER_COMPONENT_LUT
+wire gamma_allowed = !HPS_BUS[46];
+`else
+wire gamma_allowed = 1'b1;
+`endif
+assign     gamma_bus[20:0] = {clk_sys, gamma_en & gamma_allowed, gamma_wr, gamma_wr_addr, gamma_value};
 reg        gamma_en;
 reg        gamma_wr;
 reg  [9:0] gamma_wr_addr;
